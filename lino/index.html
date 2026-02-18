@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alternative Spinning Vinyl Record on Scroll</title>
+  <style>
+    body {
+      margin: 0;
+      overflow-y: scroll; /* Enables scrolling */
+      background: #ffffff; /* Start with white */
+      font-family: sans-serif;
+      transition: background-color 0.3s ease; /* Smooth transition */
+    }
+    canvas.webgl {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1; /* Behind text */
+    }
+    .content {
+      position: relative;
+      z-index: 1; /* On top */
+      color: black; /* Start with black text for white background */
+      padding: 40px;
+      max-width: 800px;
+      margin: 0 auto;
+      transition: color 0.3s ease; /* Smooth text color transition */
+    }
+    section {
+      min-height: 100vh; /* Makes sections tall for scrolling */
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .fallback {
+      color: red;
+      text-align: center;
+    }
+    .button {
+      display: inline-block;
+      padding: 12px 24px;
+      margin: 20px 10px 10px 10px; /* Increased top margin for more spacing from above */
+      background-color: rgba(255, 255, 255, 0.2); /* Semi-transparent for glass effect */
+      color: white;
+      text-decoration: none;
+      border-radius: 50px; /* Rounder buttons */
+      backdrop-filter: blur(10px); /* Frosted glass effect */
+      border: 1px solid rgba(255, 255, 255, 0.3); /* Subtle border for glass look */
+      transition: background-color 0.3s, transform 0.3s;
+    }
+    .button:hover {
+      background-color: rgba(255, 255, 255, 0.4);
+      transform: scale(1.05); /* Slight scale on hover */
+    }
+  </style>
+</head>
+<body>
+  <canvas class="webgl"></canvas>
+  <div class="content">
+    <section>
+      <h1>Lino Billetes Music</h1>
+      <p></p>
+    </section>
+    <section>
+      <h2>About Lino Billetes</h2>
+      <p>Lino Billetes is a Latin music artist specializing in traditional Mexican corridos, a genre of narrative folk ballads that often tell stories of life, struggle, and cultural icons. His discography includes albums like En Medio del Camino (2008), featuring tracks such as "Un Amigo," "Te Vas a Acordar De Mi," "Lucio Nazario," and "El Negro de Culiacan," which blend rhythmic guitar work, accordion accents, and heartfelt vocals to paint vivid tales rooted in regional Mexican experiences.   His style echoes the raw, storytelling essence of classic corridos, evoking a sense of nostalgia and grit.</p>
+    </section>
+    <section>
+      <h2>Discover More</h2>
+      <p>Follow Lino Billetes on Apple Music for his classic corridos like "Un Amigo" and "Te Vas a Acordar De Mi." Stream his music on Spotify, including tracks from En Medio del Camino, to stay updated with his storytelling style.</p>
+      <p style="line-height: 25;"><br></p>
+      <a href="https://music.apple.com/us/artist/lino-billetes/480216645" class="button" target="_blank">Listen on Apple Music</a>
+      <a href="https://open.spotify.com/artist/2tHXJai6QtmbJwfhHphweo" class="button" target="_blank">Listen on Spotify</a>
+    </section>
+  </div>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.162.0/build/three.module.js?module",
+        "three/addons/": "https://unpkg.com/three@0.162.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    // Get canvas and set up scene
+    const canvas = document.querySelector('.webgl');
+    const scene = new THREE.Scene();
+    const sizes = { width: window.innerWidth, height: window.innerHeight };
+    const clock = new THREE.Clock(); // For time-based animation
+    // Camera (starting further back for zoom effect)
+    const camera = new THREE.PerspectiveCamera(45, sizes.width / sizes.height, 0.1, 100);
+    camera.position.set(0, 0, 30); // Start zoomed out
+    scene.add(camera);
+    // Renderer (with transparency)
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+    renderer.setSize(sizes.width, sizes.height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Brighter lighting for visibility
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    dirLight.position.set(10, 10, 10);
+    scene.add(dirLight);
+    // Load the .glb model
+    let vinyl;
+    const loader = new GLTFLoader();
+    loader.load(
+      'vinyl.glb', // Path to your file (same folder)
+      (gltf) => {
+        vinyl = gltf.scene;
+        vinyl.scale.set(8, 8, 8); // Larger scale for easy spotting
+        vinyl.position.set(0, 0, 0); // Centered
+        scene.add(vinyl);
+        console.log('Model loaded successfully!');
+      },
+      undefined, // Progress callback (optional)
+      (error) => {
+        console.error('Error loading model:', error);
+        // Fallback message on page
+        const fallback = document.createElement('div');
+        fallback.className = 'fallback';
+        fallback.innerHTML = '<p>Failed to load vinyl model. Check console for details.</p>';
+        document.body.appendChild(fallback);
+      }
+    );
+    // Handle window resize
+    window.addEventListener('resize', () => {
+      sizes.width = window.innerWidth;
+      sizes.height = window.innerHeight;
+      camera.aspect = sizes.width / sizes.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(sizes.width, sizes.height);
+    });
+    // Track scroll position and update background + text color
+    let scrollY = window.scrollY;
+    const content = document.querySelector('.content');
+    window.addEventListener('scroll', () => {
+      scrollY = window.scrollY;
+      // Calculate color transition based on scroll (from white #ffffff to red #ff0000 to blue #0000ff)
+      const maxScroll = document.body.scrollHeight - window.innerHeight; // Total scrollable height
+      const progress = Math.min(scrollY / maxScroll, 1); // 0 to 1
+      // Interpolate between colors
+      let r, g, b;
+      if (progress < 0.5) {
+        // From #ffffff (white) to #ff0000 (red)
+        r = 255;
+        g = Math.floor(255 * (1 - progress * 2));
+        b = Math.floor(255 * (1 - progress * 2));
+      } else {
+        // From #ff0000 (red) to #0000ff (blue)
+        r = Math.floor(255 * (1 - (progress - 0.5) * 2));
+        g = 0;
+        b = Math.floor((progress - 0.5) * 2 * 255);
+      }
+      document.body.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+      // Change text color for readability: black on light, white on dark
+      content.style.color = (progress < 0.3) ? 'black' : 'white';
+    });
+    // Animation loop (renders and updates alternative spin + zoom)
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta(); // Time since last frame for smooth animation
+      if (vinyl) {
+        // Alternative Spin: Continuous rotation, speed modulated by scroll position
+        // Base slow spin + acceleration based on scroll (higher scroll = faster spin)
+        const baseSpeed = 0.5; // Base rotation speed in radians per second
+        const scrollSpeedFactor = scrollY * 0.0005; // Adjust for how much scroll affects speed
+        vinyl.rotation.y += (baseSpeed + scrollSpeedFactor) * delta; // Applies continuous spin
+        // Zoom in on scroll (move camera closer)
+        camera.position.z = 30 - (scrollY * 0.01); // Starts at 30, zooms in as scroll increases
+        if (camera.position.z < 5) camera.position.z = 5; // Prevent too close (clipping)
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

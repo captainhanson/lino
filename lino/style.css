@@ -1,0 +1,34 @@
+body {
+  margin: 0;
+  overflow-y: scroll; /* Enables vertical scrolling */
+  background: #111; /* Dark background */
+}
+
+.webgl {
+  position: fixed; /* Stays in place as background */
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1; /* Behind the content */
+}
+
+.content {
+  position: relative;
+  z-index: 1; /* On top of the canvas */
+  color: white;
+  padding: 50px;
+  max-width: 800px; /* Centers content */
+  margin: 0 auto; /* Centers horizontally */
+}
+
+section {
+  height: 100vh; /* Each section is full viewport height */
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* Centers text vertically */
+}
+
+h1, h2 {
+  font-family: sans-serif;
+}
